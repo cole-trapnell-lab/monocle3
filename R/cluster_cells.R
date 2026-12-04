@@ -388,7 +388,8 @@ louvain_clustering <- function(data,
     }
     else {
       Qt <- max(Q$modularity)
-      if (Qt > Qp) {
+      # igraph can return NaN modularity when all edge weights are zero.
+      if (!is.na(Qt) && (is.na(Qp) || Qt > Qp)) {
         optim_res <- Q
         Qp <- Qt
       }
