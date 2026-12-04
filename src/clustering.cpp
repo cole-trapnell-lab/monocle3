@@ -3,9 +3,7 @@ using namespace Rcpp;
 
 // Compute jaccard coefficient between nearest-neighbor sets
 //
-// Weights of both i->j and j->i are recorded if they have intersection. In this case
-// w(i->j) should be equal to w(j->i). In some case i->j has weights while j<-i has no
-// intersections, only w(i->j) is recorded. This is determinded in code `if(u>0)`.
+// Keep one row per candidate edge, including pairs with no shared neighbors.
 // The original method described in the phenograph paper is used to calculate the weight.
 //
 // Author: Chen Hao, Date: 25/09/2015; updated by Xiaojie Qiu Nov. 12, 2017
@@ -30,13 +28,7 @@ NumericMatrix jaccard_coeff_cpp(NumericMatrix idx, bool weight) {
         int u = intersect(nodei, nodej).size();  // count intersection number
         int v = 2 * ncol - u;  // count union number
 
-        if(u>0) {
-          // weights(r, 0) = i + 1;
-          // weights(r, 1) = k + 1;
-          // weights(r, 2) = u / (2.0 * ncol - u) / 2;  // symmetrize the graph
-
-          weights(r, 2) = (double) u / (double) v;  // normalize the values
-        }
+        weights(r, 2) = static_cast<double>(u) / v;
       }
 
       r ++;
@@ -44,7 +36,12 @@ NumericMatrix jaccard_coeff_cpp(NumericMatrix idx, bool weight) {
     }
   }
 
-  weights(_, 2) = weights(_, 2) / max(weights(_, 2));
+  if (weight && r > 0) {
+    const double max_weight = max(weights(_, 2));
+    if (max_weight > 0) {
+      weights(_, 2) = weights(_, 2) / max_weight;
+    }
+  }
 
   return weights;
 }
